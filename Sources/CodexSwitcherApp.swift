@@ -479,7 +479,8 @@ struct CodexSwitcherApp: App {
     private func accountRow(_ account: Account, now: Date) -> some View {
         let active = account.alias == model.currentAlias
         let quota = model.quotas[account.alias.lowercased()]
-        return VStack(alignment: .leading, spacing: 7) {
+        let select = { model.requestSwitch(account.alias) }
+        let card = VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 5) {
                 Image(systemName: active ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(active ? Color.green : Color.secondary)
@@ -487,17 +488,31 @@ struct CodexSwitcherApp: App {
                 if active { Text("当前").foregroundStyle(.green).font(.caption) }
                 Spacer(minLength: 0)
                 QuotaStamp(quota: quota, now: now, demo: model.demo)
-                if !active {
-                    Button("切换") { model.requestSwitch(account.alias) }
-                        .disabled(model.isBusy).controlSize(.small)
-                }
+                if !active { Color.clear.frame(width: 44, height: 19) }
             }
             QuotaView(quota: quota, now: now, loading: model.loadingQuota)
         }
         .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 111, alignment: .leading)
+        .padding(.top, 10)
+        .frame(maxWidth: .infinity, minHeight: 111, alignment: .topLeading)
         .background(active ? Color.green.opacity(0.075) : Color.secondary.opacity(0.07),
                     in: RoundedRectangle(cornerRadius: 10))
+        .contentShape(Rectangle())
+        return ZStack(alignment: .topTrailing) {
+            if active {
+                card
+            } else {
+                Button(action: select) { card }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("点击切换账号")
+                Button("切换", action: select)
+                    .controlSize(.small)
+                    .frame(width: 44, height: 19)
+                    .padding(10)
+                    .accessibilityLabel("切换到" + account.alias)
+            }
+        }
+        .disabled(model.isBusy)
         .contextMenu {
             Button("从菜单中移除此别名", role: .destructive) { model.remove(account) }
                 .disabled(active || model.isBusy)

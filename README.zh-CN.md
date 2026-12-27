@@ -4,7 +4,7 @@
 
 Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间手动切换，也可为每个账号设置独立的切换时间。
 
-[下载 2.1 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.1/CodexSwitcher-2.1.0-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.1)
+[下载 2.1 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.2/CodexSwitcher-2.1.0-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.2)
 
 ## 剩余额度（2.1 测试版）
 
@@ -15,7 +15,7 @@ Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间
 ## 主要功能
 
 - **查看当前账号**。菜单栏显示当前别名，账号列表用绿色对勾标出正在使用的账号。
-- **手动切换**。选择目标账号并确认后，应用会切换账号并重启 Codex。
+- **手动切换**。点击目标账号卡片的任意位置或右侧「切换」按钮，确认后切换账号并重启 Codex。
 - **定时切换**。可设置单次、每天或每 5 小时执行的任务，查看下次切换时间和最近一次执行结果。
 - **管理任务**。可单独暂停某项任务，也可关闭全部调度。目标账号已在使用时，自动跳过该次切换。
 

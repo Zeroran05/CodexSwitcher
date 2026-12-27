@@ -4,7 +4,7 @@
 
 Codex Switcher lets you switch between Codex accounts from the macOS menu bar or set a separate schedule for each account. The interface is in Simplified Chinese.
 
-[Download 2.1 Beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.1/CodexSwitcher-2.1.0-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.1)
+[Download 2.1 Beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.2/CodexSwitcher-2.1.0-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.2)
 
 ## Remaining usage (2.1 beta)
 
@@ -15,7 +15,7 @@ Automatic refresh is enabled by default on launch, account sync and successful s
 ## Features
 
 - **Identify the active account.** The menu bar displays its alias, and a green checkmark identifies it in the account list.
-- **Switch manually.** Select an account and confirm to switch and restart Codex.
+- **Switch manually.** Click anywhere on the target account card or use the 切换 button. Confirm to switch and restart Codex.
 - **Schedule changes.** Run a job once, daily or every five hours. View the next scheduled change and the most recent result.
 - **Manage jobs.** Pause individual jobs or disable all schedules. The app skips a scheduled change if the target account is already active.
 

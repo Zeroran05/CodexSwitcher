@@ -41,7 +41,7 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundleDisplayName</key><string>Codex Switcher</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.1.0</string>
-  <key>CFBundleVersion</key><string>210</string>
+  <key>CFBundleVersion</key><string>211</string>
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>Codex Switcher 需要控制 Codex，以便切换账号后重新启动客户端。</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
