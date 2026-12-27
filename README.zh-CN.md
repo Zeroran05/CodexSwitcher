@@ -1,10 +1,16 @@
-# Codex Switcher 2.0.1 Beta
+# Codex Switcher 2.1 Beta
 
 [English](README.md) · macOS 15 及以上 · Apple Silicon · MIT
 
 Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间手动切换，也可为每个账号设置独立的切换时间。
 
-[下载 macOS 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.1-beta.1/CodexSwitcher-2.0.1-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.1-beta.1)
+[下载 2.1 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.1/CodexSwitcher-2.1.0-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.1)
+
+## 剩余额度（2.1 测试版）
+
+每个账号分别显示 5 小时和每周窗口的剩余百分比、重置时间和倒计时。时间按系统本地时区显示。在线查询调用内置工具的 `list --api --json`，由该工具向 OpenAI 请求账号用量。应用仅在内存中保留额度摘要，不记录原始响应。
+
+默认在启动、同步和成功切换后刷新，打开菜单时按 5 分钟间隔检查更新。取消「自动刷新」后可使用「刷新额度」手动查询。查询失败时保留标有「缓存」的旧数据。到达重置时间后隐藏旧百分比，直到刷新成功。额度信息仅供查看，不触发切换。
 
 ## 主要功能
 
@@ -13,7 +19,7 @@ Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间
 - **定时切换**。可设置单次、每天或每 5 小时执行的任务，查看下次切换时间和最近一次执行结果。
 - **管理任务**。可单独暂停某项任务，也可关闭全部调度。目标账号已在使用时，自动跳过该次切换。
 
-**定时切换不会再次询问，重启可能中断正在执行的工作。** 切换时间由用户指定，应用不会自动检测额度刷新时间。
+**定时切换不会再次询问，重启可能中断正在执行的工作。** 切换时间由用户指定，额度重置时间仅供参考，不会改变调度计划。
 
 本项目独立开发，采用 SwiftUI 和 [Loongphy/codex-auth](https://github.com/Loongphy/codex-auth)，与 OpenAI 无隶属关系。
 
@@ -25,7 +31,7 @@ Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间
 
 ## 使用 DMG 安装
 
-1. 打开 `CodexSwitcher-2.0.1-beta-arm64.dmg`，将 Codex Switcher 拖到「应用程序」。若已安装同名版本，请先为测试副本改名，避免覆盖。复制完成后推出磁盘映像。
+1. 打开 `CodexSwitcher-2.1.0-beta-arm64.dmg`，将 Codex Switcher 拖到「应用程序」。若已安装同名版本，请先为测试副本改名，避免覆盖。复制完成后推出磁盘映像。
 2. 从「应用程序」启动，在菜单栏选择「只读环境诊断」。应用内置 codex-auth，无需单独安装。测试版使用临时签名，未经 Apple 公证，系统可能阻止启动。此时可使用下方源码构建流程。
 3. 已有别名的账号可直接同步。首次添加时选择「添加账号」→「浏览器登录」，通过官方页面完成授权。该操作会改变当前登录状态。若当前账号尚未命名，可选择「为当前账号命名」。请勿在登录期间切换账号或调整列表。
 4. 浏览器登录依赖官方 Codex CLI。应用会查找官方客户端内置的 CLI 和常见安装目录。若诊断未检测到 CLI，请安装包含该组件的官方客户端或单独安装 CLI。仅在官方授权页面输入凭据。
@@ -67,7 +73,7 @@ Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间
 
 ## 调度行为
 
-手动切换要求确认。定时切换默认关闭，支持仅一次、每天和每 5 小时。触发时间由用户设置，应用不自动识别额度刷新时间。
+手动切换要求确认。定时切换默认关闭，支持仅一次、每天和每 5 小时。触发时间由用户设置，额度重置不会触发切换。
 
 **定时切换会直接变更登录状态并重启 Codex，可能中断正在执行的工作。** 首次控制客户端可能需要系统授权。请勿同时启用多个版本的调度器。
 

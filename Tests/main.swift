@@ -78,3 +78,31 @@ verifyChange(before:"alpha", after:"bravo", code:1, calls:1, confirmed:false)
 verifyChange(before:"bravo", after:nil, code:0, calls:0, confirmed:false)
 verifyChange(before:nil, after:nil, code:0, calls:0, confirmed:false)
 print("PASS explicit switch arguments, skip rules, failure redaction, restart verification")
+
+let quotaSample = #"""
+{"accounts":[
+ {"alias":"Alpha","usage":{"source":"api","updated_at":1800000000,"refresh":{"status":"ok"},
+ "secondary":{"window_minutes":300,"used_percent":12.5,"resets_at":1800003600},
+ "primary":{"window_minutes":10080,"used_percent":100,"resets_at":1800172800}}},
+ {"alias":"Bravo","usage":{"source":"cache","refresh":{"status":"error"},
+ "primary":{"window_minutes":300,"used_percent":0,"resets_at":null}}},
+ {"alias":"Empty","usage":null},
+ {"alias":"Bad","usage":{"primary":{"window_minutes":300,"used_percent":-1},
+ "secondary":{"window_minutes":60,"used_percent":30}}}
+]}
+"""#
+let samples = Quota.parse(quotaSample)
+assert(samples.count == 2)
+assert(samples["alpha"]?.short?.remaining == 87.5)
+assert(samples["alpha"]?.week?.remaining == 0)
+assert(samples["alpha"]?.cached == false)
+assert(samples["bravo"]?.short?.remaining == 100 && samples["bravo"]?.cached == true)
+assert(samples["bravo"]?.week == nil)
+assert(samples["alpha"]?.short?.countdown(at: anchor) == "还剩 1小时0分")
+assert(samples["alpha"]?.week?.countdown(at: anchor) == "还剩 2天0小时")
+assert(samples["alpha"]?.short?.countdown(at: anchor.addingTimeInterval(3600)) == "已到期，待刷新")
+assert(Quota.parse("invalid").isEmpty)
+let offline = Quota.merge([:], previous: samples, aliases: ["Alpha"])
+assert(offline.count == 1 && offline["alpha"]?.cached == true)
+assert(offline["alpha"]?.short?.remaining == 87.5)
+print("PASS quota windows, percentages, expiry, unknown fields and offline fallback")

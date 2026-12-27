@@ -19,3 +19,5 @@
 !/Tools/Icon.swift
 !/package.command
 !/Sources/AccountChange.swift
+!/Sources/Quota.swift
+!/Sources/QuotaView.swift

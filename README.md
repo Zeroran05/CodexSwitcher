@@ -1,10 +1,16 @@
-# Codex Switcher 2.0.1 Beta
+# Codex Switcher 2.1 Beta
 
 [简体中文](README.zh-CN.md) · macOS 15 or later · Apple Silicon · MIT
 
 Codex Switcher lets you switch between Codex accounts from the macOS menu bar or set a separate schedule for each account. The interface is in Simplified Chinese.
 
-[Download the macOS beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.1-beta.1/CodexSwitcher-2.0.1-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.1-beta.1)
+[Download 2.1 Beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.1.0-beta.1/CodexSwitcher-2.1.0-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.1.0-beta.1)
+
+## Remaining usage (2.1 beta)
+
+Each account shows the remaining percentage for five-hour and weekly windows, local reset times and countdowns. The bundled helper uses `list --api --json` to request account usage from OpenAI. The app keeps summaries in memory and does not log raw responses.
+
+Automatic refresh is enabled by default on launch, account sync and successful switches. The menu checks for updates at five-minute intervals while open. Disable 自动刷新 for manual queries via 刷新额度. Cached values are marked 缓存 and percentages are hidden once their reset time passes. Usage does not trigger account changes.
 
 ## Features
 
@@ -13,7 +19,7 @@ Codex Switcher lets you switch between Codex accounts from the macOS menu bar or
 - **Schedule changes.** Run a job once, daily or every five hours. View the next scheduled change and the most recent result.
 - **Manage jobs.** Pause individual jobs or disable all schedules. The app skips a scheduled change if the target account is already active.
 
-**Scheduled changes restart Codex without confirmation and may interrupt work.** You set the times manually. The app does not detect quota resets.
+**Scheduled changes restart Codex without confirmation and may interrupt work.** You set the times manually. Quota resets do not trigger switches.
 
 This independent SwiftUI project uses [Loongphy/codex-auth](https://github.com/Loongphy/codex-auth) and is unaffiliated with OpenAI.
 
@@ -25,7 +31,7 @@ This independent SwiftUI project uses [Loongphy/codex-auth](https://github.com/L
 
 ## Install from a disk image
 
-1. Open `CodexSwitcher-2.0.1-beta-arm64.dmg` and drag Codex Switcher to Applications. Rename the test copy to preserve an existing installation. Eject the disk image after copying.
+1. Open `CodexSwitcher-2.1.0-beta-arm64.dmg` and drag Codex Switcher to Applications. Rename the test copy to preserve an existing installation. Eject the disk image after copying.
 2. Launch from Applications and select 只读环境诊断 in the menu bar. The app includes codex-auth. This beta is ad hoc signed and has not been notarized by Apple. If macOS blocks it, use the source build below.
 3. Sync existing aliases or select 添加账号 → 浏览器登录 to authorize an account in the browser. Signing in changes the active login. Select 为当前账号命名 to assign an alias to an unnamed active account. Avoid concurrent changes during sign-in.
 4. Browser sign-in requires the official Codex CLI. The app checks the installed desktop client and common CLI locations. If the diagnostic cannot locate it, install a desktop client that includes the CLI or install the CLI separately. Enter credentials only on the official authorization page.
@@ -67,7 +73,7 @@ Run `./package.command` to build, test and create the disk image in `dist`.
 
 ## Scheduling
 
-Manual changes require confirmation. Scheduling is disabled by default. Jobs run once, daily or every five hours. The application uses the specified times and does not detect quota resets.
+Manual changes require confirmation. Scheduling is disabled by default. Jobs run once, daily or every five hours. The application uses the specified times independently of quota resets.
 
 **Scheduled changes update the login and restart Codex without confirmation. This can interrupt work.** macOS may request automation permission. Avoid enabling multiple schedulers for the same account store.
 

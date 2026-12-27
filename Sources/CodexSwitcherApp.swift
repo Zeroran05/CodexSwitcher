@@ -24,8 +24,12 @@ struct CommandRunner {
         return folders.first { !$0.contains(":") && FileManager.default.isExecutableFile(atPath: $0 + "/codex") }
     }
 
+    // Serialize helper requests so a quota refresh cannot race a login or switch.
+    private static let helperLock = NSLock()
     func auth(_ arguments: [String]) -> (code: Int32, output: String) {
         guard available else { return (127, "") }
+        Self.helperLock.lock()
+        defer { Self.helperLock.unlock() }
         return run(helper, arguments)
     }
 
@@ -59,6 +63,11 @@ struct CommandRunner {
         process.standardError = FileHandle.nullDevice
         do {
             try process.run()
+            if arguments == ["list", "--api", "--json"] {
+                DispatchQueue.global().asyncAfter(deadline: .now() + 30) { [weak process] in
+                    if let process, process.isRunning { process.terminate() }
+                }
+            }
             let data = discard ? Data() : pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             return (process.terminationStatus, String(data: data, encoding: .utf8) ?? "")
@@ -75,6 +84,42 @@ final class SwitcherModel: ObservableObject {
     @Published var pendingAlias: String?
     @Published var status = "就绪"
     @Published var isBusy = false
+
+    @Published var quotas: [String: Quota] = [:]
+    @Published var autoQuota = UserDefaults.standard.object(forKey: "autoQuota") as? Bool ?? true {
+        didSet { if !demo { UserDefaults.standard.set(autoQuota, forKey: "autoQuota") } }
+    }
+    @Published var loadingQuota = false
+    @Published var quotaWarning: String?
+    private var lastAttempt = Date.distantPast
+
+    func refreshQuota(force: Bool = false) {
+        guard !demo, autoQuota || force, !isBusy, !loadingQuota, !accounts.isEmpty else { return }
+        if plan.active, let next = plan.upcoming, next.next.timeIntervalSinceNow < 35 {
+            quotaWarning = "定时切换即将执行，暂缓刷新额度。"
+            return
+        }
+        let expired = quotas.values.contains { sample in
+            [sample.short, sample.week].contains { ($0?.reset ?? .distantFuture) <= Date() }
+        }
+        guard force || Date().timeIntervalSince(lastAttempt) >= (expired || quotaWarning != nil ? 60 : 300) else { return }
+        lastAttempt = Date()
+        loadingQuota = true
+        quotaWarning = nil
+        DispatchQueue.global(qos: .utility).async {
+            let response = CommandRunner().auth(["list", "--api", "--json"])
+            let incoming = response.code == 0 ? Quota.parse(response.output) : [:]
+            DispatchQueue.main.async {
+                self.loadingQuota = false
+                let aliases = self.accounts.map { $0.alias }
+                self.quotas = Quota.merge(incoming, previous: self.quotas, aliases: aliases)
+                let count = self.quotas.values.filter { !$0.cached }.count
+                if count < aliases.count {
+                    self.quotaWarning = count == 0 ? "在线查询未成功，请检查网络或稍后重试。" : "部分账号未更新，请留意缓存标记。"
+                }
+            }
+        }
+    }
 
     let demo = CommandLine.arguments.contains("--demo")
     private let codexBundleID = "com.openai.codex"
@@ -106,7 +151,7 @@ final class SwitcherModel: ObservableObject {
     func manage() {
         if manager == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: ScheduleView(model: self)))
-            window.title = demo ? "演示模式 · 仅使用虚拟账号" : "定时切换 · Codex Switcher V2.0.1 β"
+            window.title = demo ? "演示模式 · 仅使用虚拟账号" : "定时切换 · Codex Switcher V2.1 β"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -156,6 +201,11 @@ final class SwitcherModel: ObservableObject {
         if demo {
             accounts = [Account(alias: "alpha"), Account(alias: "bravo")]
             currentAlias = "alpha"
+            let now = Date()
+            for (alias, pct) in [("alpha", 73.0), ("bravo", 15.0)] {
+                quotas[alias] = Quota(short: .init(remaining: pct, reset: now.addingTimeInterval(7800)),
+                    week: .init(remaining: 58, reset: now.addingTimeInterval(243000)), updated: now, cached: false)
+            }
             status = "演示模式 · 当前 alpha，10 秒后模拟切换到 bravo"
             plan = Plan(active: true, jobs: [Job(alias: "bravo", next: Date().addingTimeInterval(10), once: true)])
             return
@@ -196,7 +246,7 @@ final class SwitcherModel: ObservableObject {
                 if diagnose {
                     self.status = previous
                     let alert = NSAlert()
-                    alert.messageText = "只读环境诊断 · V2.0.1 β"
+                    alert.messageText = "只读环境诊断 · V2.1 β"
                     let marker = result.current == nil ? "未找到当前标记" : "已识别当前账号"
                     let summary = result.error ?? "成功读取 \(result.aliases.count) 个账号，\(marker)"
                     alert.informativeText = """
@@ -226,6 +276,7 @@ final class SwitcherModel: ObservableObject {
                 self.currentAlias = result.current.flatMap { name in
                     self.accounts.first { $0.alias.caseInsensitiveCompare(name) == .orderedSame }?.alias
                 }
+                if self.autoQuota { self.refreshQuota(force: true) }
                 self.status = "已同步 \(self.accounts.count) 个账号 · " + (self.currentAlias.map { "当前：\($0)" } ?? "未找到当前标记")
             }
         }
@@ -304,6 +355,7 @@ final class SwitcherModel: ObservableObject {
             DispatchQueue.main.async {
                 self.currentAlias = alias
                 self.finish(message, scheduled: scheduled)
+                if self.autoQuota { self.refreshQuota(force: true) }
             }
         }
     }
@@ -422,6 +474,35 @@ final class SwitcherModel: ObservableObject {
 @main
 struct CodexSwitcherApp: App {
     @StateObject private var model = SwitcherModel()
+    @State private var menuVisible = false
+
+    private func accountRow(_ account: Account, now: Date) -> some View {
+        let active = account.alias == model.currentAlias
+        let quota = model.quotas[account.alias.lowercased()]
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 5) {
+                Image(systemName: active ? "checkmark.circle.fill" : "circle")
+                    .foregroundStyle(active ? Color.green : Color.secondary)
+                Text(account.alias).fontWeight(.semibold).lineLimit(1)
+                if active { Text("当前").foregroundStyle(.green).font(.caption) }
+                Spacer(minLength: 0)
+                QuotaStamp(quota: quota, now: now, demo: model.demo)
+                if !active {
+                    Button("切换") { model.requestSwitch(account.alias) }
+                        .disabled(model.isBusy).controlSize(.small)
+                }
+            }
+            QuotaView(quota: quota, now: now, loading: model.loadingQuota)
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity, minHeight: 111, alignment: .leading)
+        .background(active ? Color.green.opacity(0.075) : Color.secondary.opacity(0.07),
+                    in: RoundedRectangle(cornerRadius: 10))
+        .contextMenu {
+            Button("从菜单中移除此别名", role: .destructive) { model.remove(account) }
+                .disabled(active || model.isBusy)
+        }
+    }
 
     var body: some Scene {
         MenuBarExtra {
@@ -429,12 +510,12 @@ struct CodexSwitcherApp: App {
                 HStack {
                     Image(systemName: "arrow.left.arrow.right.circle.fill")
                     Text("Codex 账号切换器").font(.headline)
-                    Text(model.demo ? "演示" : "V2.0.1 β").font(.caption).foregroundStyle(.secondary)
+                    Text(model.demo ? "演示" : "V2.1 β").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button {
                         model.refreshCurrent()
                     } label: {
-                        Image(systemName: "arrow.clockwise")
+                        Label("同步账号列表", systemImage: "arrow.clockwise").font(.caption)
                     }
                     .buttonStyle(.borderless)
                     .help("同步 codex-auth 中的账号列表和当前账号")
@@ -443,33 +524,38 @@ struct CodexSwitcherApp: App {
 
                 Divider()
 
-                Text("账号列表")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-
-                ForEach(model.accounts) { account in
-                    Button {
-                        model.requestSwitch(account.alias)
-                    } label: {
-                        HStack {
-                            Image(systemName: account.alias == model.currentAlias ? "checkmark.circle.fill" : "circle")
-                                .foregroundStyle(account.alias == model.currentAlias ? .green : .secondary)
-                            Text(account.alias)
-                            Spacer()
-                            if account.alias == model.currentAlias {
-                                Text("当前使用")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                HStack {
+                    Text("剩余额度").font(.subheadline.bold())
+                    Toggle("自动刷新", isOn: $model.autoQuota)
+                        .toggleStyle(.checkbox).controlSize(.small).disabled(model.demo)
+                        .help("启动、同步和切换后在线查询，菜单打开时每 5 分钟刷新")
+                        .onChange(of: model.autoQuota) { _, enabled in
+                            if enabled { model.refreshQuota() }
+                        }
+                    Spacer()
+                    if model.loadingQuota {
+                        ProgressView().controlSize(.small)
+                        Text("正在刷新…").font(.caption).foregroundStyle(.secondary)
+                    }
+                    Button("刷新额度") { model.refreshQuota(force: true) }
+                        .controlSize(.small)
+                        .disabled(model.demo || model.isBusy || model.loadingQuota || model.accounts.isEmpty)
+                        .help("通过内置 codex-auth 在线查询所有账号的额度")
+                }
+                if let warning = model.quotaWarning {
+                    Text(warning).font(.caption).foregroundStyle(.orange)
+                }
+                if !model.accounts.isEmpty {
+                    TimelineView(.periodic(from: .now, by: 15)) { clock in
+                        ScrollView {
+                            VStack(spacing: 8) {
+                                ForEach(model.accounts) { account in
+                                    accountRow(account, now: clock.date)
+                                }
                             }
                         }
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(model.isBusy || account.alias == model.currentAlias)
-                    .contextMenu {
-                        Button("从菜单中移除此别名", role: .destructive) {
-                            model.remove(account)
-                        }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(height: min(CGFloat(model.accounts.count) * 119 - 8, 305))
                     }
                 }
 
@@ -479,26 +565,21 @@ struct CodexSwitcherApp: App {
                 Button("管理定时任务…") { model.manage() }
                 Divider()
 
-                Button {
-                    model.refreshCurrent()
-                } label: {
-                    Label("同步账号列表", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .disabled(model.isBusy)
+                HStack(spacing: 10) {
+                    Button {
+                        model.refreshCurrent(diagnose: true)
+                    } label: {
+                        Label("只读环境诊断…", systemImage: "stethoscope")
+                    }
+                    .disabled(model.isBusy)
 
-                Button {
-                    model.refreshCurrent(diagnose: true)
-                } label: {
-                    Label("只读环境诊断…", systemImage: "stethoscope")
+                    Button {
+                        model.addAccount()
+                    } label: {
+                        Label("添加账号…", systemImage: "person.badge.plus")
+                    }
+                    .disabled(model.isBusy || model.demo)
                 }
-                .disabled(model.isBusy)
-
-                Button {
-                    model.addAccount()
-                } label: {
-                    Label("添加账号…", systemImage: "person.badge.plus")
-                }
-                .disabled(model.isBusy || model.demo)
 
                 if model.isBusy {
                     HStack(spacing: 7) {
@@ -516,21 +597,29 @@ struct CodexSwitcherApp: App {
 
                 Divider()
 
-                Button("打开 Codex") {
-                    let process = Process()
-                    process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-                    process.arguments = ["-b", "com.openai.codex"]
-                    try? process.run()
-                }
+                HStack {
+                    Button("打开 Codex") {
+                        let process = Process()
+                        process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+                        process.arguments = ["-b", "com.openai.codex"]
+                        try? process.run()
+                    }
 
-                .disabled(model.demo)
+                    .disabled(model.demo)
 
-                Button("退出账号切换器") {
-                    NSApplication.shared.terminate(nil)
+                    Spacer()
+                    Button("退出账号切换器") {
+                        NSApplication.shared.terminate(nil)
+                    }
                 }
             }
             .padding(12)
-            .frame(width: 290)
+            .frame(width: 360)
+            .onAppear { menuVisible = true; model.refreshQuota() }
+            .onDisappear { menuVisible = false }
+            .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { _ in
+                if menuVisible { model.refreshQuota() }
+            }
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.left.arrow.right.circle")
