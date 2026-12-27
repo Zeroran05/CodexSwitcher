@@ -2,7 +2,20 @@
 
 [简体中文](README.zh-CN.md) · macOS 15 or later · Apple Silicon · MIT
 
-Codex Switcher is an independent SwiftUI menu bar application for viewing the active Codex account and scheduling account changes. It uses [Loongphy/codex-auth](https://github.com/Loongphy/codex-auth) for account management. The interface is in Simplified Chinese. This project is unaffiliated with OpenAI.
+Codex Switcher lets you switch between Codex accounts from the macOS menu bar or set a separate schedule for each account. The interface is in Simplified Chinese.
+
+[Download the macOS beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.0-beta.1/CodexSwitcher-2.0-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.0-beta.1)
+
+## Features
+
+- **Identify the active account.** The menu bar displays its alias, and a green checkmark identifies it in the account list.
+- **Switch manually.** Select an account and confirm to switch and restart Codex.
+- **Schedule changes.** Run a job once, daily or every five hours. View the next scheduled change and the most recent result.
+- **Manage jobs.** Pause individual jobs or disable all schedules. The app skips a scheduled change if the target account is already active.
+
+**Scheduled changes restart Codex without confirmation and may interrupt work.** You set the times manually. The app does not detect quota resets.
+
+This independent SwiftUI project uses [Loongphy/codex-auth](https://github.com/Loongphy/codex-auth) and is unaffiliated with OpenAI.
 
 ## Requirements
 
