@@ -40,12 +40,12 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
   <key>CFBundleVersion</key><string>200</string>
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>Codex Switcher需要控制 Codex，以便切换账号后重新启动客户端。</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
 </dict>
 </plist>
 PLIST
 
-swiftc -target arm64-apple-macos13.0 -parse-as-library -swift-version 5 -O -framework SwiftUI -framework AppKit \
+swiftc -target arm64-apple-macos15.0 -parse-as-library -swift-version 5 -O -framework SwiftUI -framework AppKit \
   "$ROOT/Sources/"*.swift \
   -o "$MACOS/CodexSwitcher"
 

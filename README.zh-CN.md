@@ -1,6 +1,6 @@
 # Codex Switcher · 2.0 测试版
 
-[English](README.md) · Apple Silicon · macOS 13 及以上 · 简体中文界面
+[English](README.md) · Apple Silicon · macOS 15 及以上 · 简体中文界面
 
 在 Mac 菜单栏查看当前账号、手动切换，或按指定时间切换。项目独立开发，与 OpenAI 无隶属关系。账号管理由 [Loongphy/codex-auth](https://github.com/Loongphy/codex-auth) 提供。
 

@@ -1,6 +1,6 @@
 # Codex Switcher · 2.0 beta
 
-[简体中文](README.zh-CN.md) · Apple Silicon · macOS 13+ · SwiftUI · MIT
+[简体中文](README.zh-CN.md) · Apple Silicon · macOS 15+ · SwiftUI · MIT
 
 Manage existing [codex-auth](https://github.com/Loongphy/codex-auth) aliases from the macOS menu bar. The interface is in Simplified Chinese. This independent project is unaffiliated with OpenAI.
 

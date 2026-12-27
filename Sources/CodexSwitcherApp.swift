@@ -24,25 +24,7 @@ struct CommandRunner {
     func list() -> (aliases: [String], current: String?, error: String?) {
         let result = auth(["list", "--skip-api"])
         guard result.code == 0 else { return ([], nil, failure(result.code)) }
-        let pattern = #"^\s*(\*)?\s*\d+\s+([A-Za-z0-9._-]+)\s*\("#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return ([], nil, "无法解析账号列表。")
-        }
-        var aliases: [String] = []
-        var current: String?
-        for line in result.output.components(separatedBy: .newlines) {
-            let row = line as NSString
-            guard let match = regex.firstMatch(in: line, range: NSRange(location: 0, length: row.length)) else { continue }
-            let alias = row.substring(with: match.range(at: 2))
-            if !aliases.contains(where: { $0.caseInsensitiveCompare(alias) == .orderedSame }) {
-                aliases.append(alias)
-            }
-            if match.range(at: 1).location != NSNotFound { current = alias }
-        }
-        if aliases.isEmpty {
-            return ([], nil, "未识别到账号，请检查列表是否为空或格式是否变化。")
-        }
-        return (aliases, current, nil)
+        return AccountList.parse(result.output)
     }
 
     func run(_ executable: String, _ arguments: [String]) -> (code: Int32, output: String) {
