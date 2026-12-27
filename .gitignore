@@ -1,0 +1,15 @@
+*
+!/.gitignore
+!/README.md
+!/README.zh-CN.md
+!/LICENSE
+!/LICENSE.codex-auth
+!/THIRD_PARTY_NOTICES.md
+!/build.command
+!/Sources/
+!/Sources/CodexSwitcherApp.swift
+!/Sources/Schedule.swift
+!/Sources/ScheduleView.swift
+!/Tests/
+!/Tests/main.swift
+!/test.command
