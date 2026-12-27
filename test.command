@@ -18,3 +18,6 @@ for binary in "$helper" "$app/Contents/MacOS/CodexSwitcher"; do
   [[ "$required" == "$minimum" ]] || { echo "Unexpected deployment target: $required"; exit 1; }
 done
 echo "PASS signature and macOS $minimum deployment targets"
+iconutil -c iconset "$app/Contents/Resources/AppIcon.icns" -o "$tmp/check.iconset"
+test -s "$tmp/check.iconset/icon_512x512@2x.png"
+echo "PASS app icon"

@@ -1,6 +1,18 @@
 import Foundation
 
 enum AccountList {
+    // Only offer naming when exactly one starred row has an email and no alias.
+    static func unnamedCurrentRow(_ text: String) -> String? {
+        let rows = text.components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.hasPrefix("*") }
+        guard rows.count == 1 else { return nil }
+        let fields = rows[0].dropFirst().split(whereSeparator: { $0.isWhitespace })
+        guard fields.count >= 2, fields[0].allSatisfy({ $0.isNumber }),
+              let n = Int(fields[0]), n > 0, fields[1].contains("@"),
+              !fields[1].contains("(") else { return nil }
+        return String(fields[0])
+    }
+
     static func parse(_ output: String) -> (aliases: [String], current: String?, error: String?) {
         let pattern = #"^\s*(\*)?\s*\d+\s+([A-Za-z0-9._-]+)\s*\("#
         guard let regex = try? NSRegularExpression(pattern: pattern) else {

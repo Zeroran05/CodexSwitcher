@@ -15,3 +15,6 @@
 !/test.command
 !/Sources/AccountList.swift
 !/demo.command
+!/Tools/
+!/Tools/Icon.swift
+!/package.command

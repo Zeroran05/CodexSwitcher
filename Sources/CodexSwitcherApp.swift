@@ -11,6 +11,19 @@ struct CommandRunner {
     let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/codex-auth").path
     var available: Bool { FileManager.default.isExecutableFile(atPath: helper) }
 
+    var cliDirectory: String? {
+        let resources = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.openai.codex")?
+            .appendingPathComponent("Contents/Resources")
+        var folders = [String]()
+        if let resources {
+            folders += [resources.appendingPathComponent("codex-cli/bin").path, resources.path]
+        }
+        folders += ["/opt/homebrew/bin", "/usr/local/bin",
+                    home + "/.npm-global/lib/node_modules/@openai/codex/node_modules/@openai/codex-darwin-arm64/vendor/aarch64-apple-darwin/bin",
+                    home + "/.npm-global/bin"]
+        return folders.first { !$0.contains(":") && FileManager.default.isExecutableFile(atPath: $0 + "/codex") }
+    }
+
     func auth(_ arguments: [String]) -> (code: Int32, output: String) {
         guard available else { return (127, "") }
         return run(helper, arguments)
@@ -32,15 +45,21 @@ struct CommandRunner {
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
         process.currentDirectoryURL = URL(fileURLWithPath: "/")
-        let environment = ["HOME": home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "NO_COLOR": "1"]
+        var environment = ["HOME": home, "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "NO_COLOR": "1"]
+        if executable == helper && arguments == ["login"] {
+            guard let cliDirectory else { return (127, "") }
+            environment["PATH"] = cliDirectory + ":/usr/bin:/bin:/opt/homebrew/bin:/usr/local/bin"
+        }
         process.environment = environment
         process.standardInput = FileHandle.nullDevice
         let pipe = Pipe()
-        process.standardOutput = pipe
+        let discard = arguments.first == "login"
+        if discard { process.standardOutput = FileHandle.nullDevice }
+        else { process.standardOutput = pipe }
         process.standardError = FileHandle.nullDevice
         do {
             try process.run()
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            let data = discard ? Data() : pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             return (process.terminationStatus, String(data: data, encoding: .utf8) ?? "")
         } catch {
@@ -184,6 +203,9 @@ final class SwitcherModel: ObservableObject {
                     内置 codex-auth 0.4.1
                     \(runner.available ? "可执行" : "缺失或无法执行")
 
+                    Codex CLI（新增登录）
+                    \(runner.cliDirectory == nil ? "未检测到" : "已检测到")
+
                     账号列表
                     \(summary)
                     """
@@ -295,10 +317,63 @@ final class SwitcherModel: ObservableObject {
         }
     }
 
-    func showAddAliasDialog() {
+    func addAccount() {
+        guard !demo, !isBusy else { return }
+        let runner = CommandRunner()
+        let alert = NSAlert()
+        alert.messageText = "添加账号"
+        alert.informativeText = "通过浏览器完成官方授权，登录后可为新账号设置别名。登录会更新本机登录状态，请先保存工作。已有未命名的当前账号可直接设置别名。"
+        alert.addButton(withTitle: "浏览器登录")
+        alert.addButton(withTitle: "为当前账号命名")
+        alert.addButton(withTitle: "取消")
+        let response = alert.runModal()
+        guard response == .alertFirstButtonReturn || response == .alertSecondButtonReturn else { return }
+        let login = response == .alertFirstButtonReturn
+        if login && runner.cliDirectory == nil {
+            notify("未找到 Codex CLI", "请安装包含 Codex CLI 的官方客户端或单独安装官方 CLI，再打开只读环境诊断进行检查。")
+            return
+        }
+        isBusy = true
+        status = login ? "请在浏览器中完成登录…" : "正在检查当前账号…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let success = !login || runner.auth(["login"]).code == 0
+            let result = success ? runner.auth(["list", "--skip-api"]) : (code: Int32(1), output: "")
+            let row = AccountList.unnamedCurrentRow(result.output)
+            let active = AccountList.parse(result.output).current
+            DispatchQueue.main.async {
+                self.isBusy = false
+                guard success, result.code == 0 else {
+                    self.status = success ? "读取账号失败，请重新同步。" : "登录未完成，请检查浏览器和 Codex CLI。"
+                    self.notify("添加账号", self.status)
+                    return
+                }
+                if let active {
+                    self.notify("当前账号已有别名", "已识别为“" + active + "”，将同步账号列表。")
+                    self.refreshCurrent()
+                } else if let row {
+                    self.showAddAliasDialog(row: row)
+                } else {
+                    self.status = "无法确认未命名的当前账号，未更改别名。"
+                    self.notify("添加账号", self.status)
+                }
+            }
+        }
+    }
+
+    private func notify(_ title: String, _ message: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        alert.addButton(withTitle: "好")
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
+    }
+
+    private func showAddAliasDialog(row: String) {
+        NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "添加账号别名"
-        alert.informativeText = "输入已在 codex-auth 中配置好的账号别名。这里只添加菜单入口，不会自动登录或创建账号。"
+        alert.informativeText = "为当前未命名账号设置唯一别名，将通过 codex-auth 保存。"
         alert.alertStyle = .informational
         alert.addButton(withTitle: "添加")
         alert.addButton(withTitle: "取消")
@@ -322,9 +397,22 @@ final class SwitcherModel: ObservableObject {
             return
         }
 
-        accounts.append(Account(alias: value))
-        save()
-        status = "已添加菜单别名。请同步列表确认该别名已配置。"
+        isBusy = true
+        status = "正在保存别名…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let runner = CommandRunner()
+            let check = runner.auth(["list", "--skip-api"])
+            let saved = check.code == 0 && AccountList.unnamedCurrentRow(check.output) == row &&
+                runner.auth(["alias", "set", row, value]).code == 0
+            DispatchQueue.main.async {
+                self.isBusy = false
+                if saved { self.refreshCurrent() }
+                else {
+                    self.status = "当前账号已变化或别名不可用，请重新检查。"
+                    self.notify("未保存别名", self.status)
+                }
+            }
+        }
     }
 
     func remove(_ account: Account) {
@@ -415,9 +503,9 @@ struct CodexSwitcherApp: App {
                 .disabled(model.isBusy)
 
                 Button {
-                    model.showAddAliasDialog()
+                    model.addAccount()
                 } label: {
-                    Label("添加账号别名…", systemImage: "plus")
+                    Label("添加账号…", systemImage: "person.badge.plus")
                 }
                 .disabled(model.isBusy || model.demo)
 

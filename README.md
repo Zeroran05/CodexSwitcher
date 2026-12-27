@@ -10,6 +10,13 @@ Codex Switcher is an independent SwiftUI menu bar application for viewing the ac
 - Apple Command Line Tools with Swift and the macOS 15 SDK or later.
 - Access to the npm registry at build time. The build downloads a pinned native package and verifies its SHA-256 digest. Node.js is not required. For offline builds, set `CODEX_AUTH_ARCHIVE` to the original archive specified in the build script.
 
+## Install from a disk image
+
+1. Open `CodexSwitcher-2.0-beta-arm64.dmg` and drag Codex Switcher to Applications. Rename the test copy to preserve an existing installation. Eject the disk image after copying.
+2. Launch from Applications and select 只读环境诊断 in the menu bar. The app includes codex-auth. This beta is ad hoc signed and has not been notarized by Apple. If macOS blocks it, use the source build below.
+3. Sync existing aliases or select 添加账号 → 浏览器登录 to authorize an account in the browser. Signing in changes the active login. Select 为当前账号命名 to assign an alias to an unnamed active account. Avoid concurrent changes during sign-in.
+4. Browser sign-in requires the official Codex CLI. The app checks the installed desktop client and common CLI locations. If the diagnostic cannot locate it, install a desktop client that includes the CLI or install the CLI separately. Enter credentials only on the official authorization page.
+
 ## Demonstration and acceptance checks
 
 Extract the source archive. Double-click `demo.command` or run the following command from the project root.
@@ -40,8 +47,10 @@ The demo script already produces the application. To build and test without open
 
 1. Quit the demo instance. Preserve existing installations by renaming the test copy if needed.
 2. Copy `dist/Codex Switcher.app` to Applications. The local build is ad hoc signed and has not been notarized by Apple.
-3. **Opening the app directly starts normal mode and queries local accounts.** Use the demo script for isolated testing. Normal mode requires existing account aliases configured through the upstream tool. Adding a menu alias does not create an account or sign in.
+3. **Opening the app directly starts normal mode and queries local accounts.** Use the demo script for isolated testing. Use 添加账号 to configure an account in normal mode.
 4. Open the menu bar item and select 只读环境诊断 to check helper availability and list status. Select 同步账号列表 and verify the green indicator.
+
+Run `./package.command` to build, test and create the disk image in `dist`.
 
 ## Scheduling
 

@@ -26,6 +26,9 @@ install -m 755 "$TMP/codex-auth" "$CONTENTS/Helpers/codex-auth"
 cp "$ROOT/LICENSE" "$ROOT/LICENSE.codex-auth" "$ROOT/THIRD_PARTY_NOTICES.md" "$RES/"
 codesign --force --sign - "$CONTENTS/Helpers/codex-auth"
 
+swift "$ROOT/Tools/Icon.swift" "$TMP/AppIcon.iconset"
+iconutil -c icns "$TMP/AppIcon.iconset" -o "$RES/AppIcon.icns"
+
 cat > "$CONTENTS/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -33,13 +36,14 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 <dict>
   <key>CFBundleExecutable</key><string>CodexSwitcher</string>
   <key>CFBundleIdentifier</key><string>org.codexswitcher.community</string>
+  <key>CFBundleIconFile</key><string>AppIcon.icns</string>
   <key>CFBundleName</key><string>Codex Switcher</string>
   <key>CFBundleDisplayName</key><string>Codex Switcher</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.0.0</string>
   <key>CFBundleVersion</key><string>200</string>
   <key>LSUIElement</key><true/>
-  <key>NSAppleEventsUsageDescription</key><string>Codex Switcher需要控制 Codex，以便切换账号后重新启动客户端。</string>
+  <key>NSAppleEventsUsageDescription</key><string>Codex Switcher 需要控制 Codex，以便切换账号后重新启动客户端。</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
 </dict>
 </plist>
