@@ -31,7 +31,7 @@ struct ScheduleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ScheduleHeader(model: model)
-            Label("自动切换不询问，可能中断正在进行的工作。请按各账号的实际刷新时间设置。", systemImage: "exclamationmark.triangle")
+            Label(model.demo ? "演示模式仅使用虚拟账号，不会操作 Codex。退出后清空演示任务。" : "自动切换不询问，可能中断正在进行的工作。请按各账号的实际刷新时间设置。", systemImage: "exclamationmark.triangle")
                 .font(.callout).foregroundStyle(.orange)
             HStack {
                 Text("任务列表 · \(model.plan.jobs.count)").font(.headline)
@@ -82,7 +82,7 @@ struct ScheduleView: View {
                     loginError = on && SMAppService.mainApp.status != .enabled
                 } catch { loginError = true }
                 login = SMAppService.mainApp.status == .enabled
-            }))
+            })).disabled(model.demo)
             if loginError { Text("请在系统设置的“登录项”中检查权限。").font(.caption) }
             Text("切换器需保持运行。唤醒或重新启动时只补最近一项，同一时刻按列表顺序执行第一项。")
                 .font(.caption).foregroundStyle(.secondary)

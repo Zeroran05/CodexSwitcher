@@ -57,6 +57,7 @@ final class SwitcherModel: ObservableObject {
     @Published var status = "就绪"
     @Published var isBusy = false
 
+    let demo = CommandLine.arguments.contains("--demo")
     private let codexBundleID = "com.openai.codex"
     private let defaultsKey = "CodexSwitcher.accounts"
 
@@ -64,7 +65,7 @@ final class SwitcherModel: ObservableObject {
     @Published var plan = Plan() {
         didSet {
             updateActivity()
-            if let data = try? JSONEncoder().encode(plan) {
+            if !demo, let data = try? JSONEncoder().encode(plan) {
                 UserDefaults.standard.set(data, forKey: scheduleKey)
             }
         }
@@ -86,7 +87,7 @@ final class SwitcherModel: ObservableObject {
     func manage() {
         if manager == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: ScheduleView(model: self)))
-            window.title = "定时切换 · Codex Switcher V2.0 beta"
+            window.title = demo ? "演示模式 · 仅使用虚拟账号" : "定时切换 · Codex Switcher V2.0 beta"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -116,7 +117,7 @@ final class SwitcherModel: ObservableObject {
     }
 
     init() {
-        if let data = UserDefaults.standard.data(forKey: scheduleKey),
+        if !demo, let data = UserDefaults.standard.data(forKey: scheduleKey),
            let restored = try? JSONDecoder().decode(Plan.self, from: data) {
             plan = restored
         }
@@ -133,6 +134,13 @@ final class SwitcherModel: ObservableObject {
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in Task { @MainActor in self?.tick() } }
 
+        if demo {
+            accounts = [Account(alias: "alpha"), Account(alias: "bravo")]
+            currentAlias = "alpha"
+            status = "演示模式 · 当前 alpha，10 秒后模拟切换到 bravo"
+            plan = Plan(active: true, jobs: [Job(alias: "bravo", next: Date().addingTimeInterval(10), once: true)])
+            return
+        }
         if let data = UserDefaults.standard.data(forKey: defaultsKey),
            let saved = try? JSONDecoder().decode([Account].self, from: data),
            !saved.isEmpty {
@@ -146,12 +154,17 @@ final class SwitcherModel: ObservableObject {
     }
 
     func save() {
+        guard !demo else { return }
         if let data = try? JSONEncoder().encode(accounts) {
             UserDefaults.standard.set(data, forKey: defaultsKey)
         }
     }
 
     func refreshCurrent(diagnose: Bool = false) {
+        if demo {
+            status = "演示模式 · 未访问本地账号，当前 " + (currentAlias ?? "—")
+            return
+        }
         guard !isBusy else { return }
         isBusy = true
         let previous = status
@@ -209,8 +222,9 @@ final class SwitcherModel: ObservableObject {
         let alert = NSAlert()
         alert.messageText = "确认切换账号？"
         alert.informativeText = "将切换到“\(alias)”，并退出后重新打开官方 Codex。请先保存工作；正在执行的任务可能中断。"
+        if demo { alert.informativeText = "仅更改虚拟账号，不会重启 Codex。" }
         alert.alertStyle = .warning
-        alert.addButton(withTitle: "确认切换并重启")
+        alert.addButton(withTitle: demo ? "模拟切换" : "确认切换并重启")
         alert.addButton(withTitle: "取消")
 
         let response = alert.runModal()
@@ -227,6 +241,18 @@ final class SwitcherModel: ObservableObject {
         pendingAlias = alias
         status = "正在切换到 \(alias)…"
 
+        if demo {
+            let reason = Plan.check(alias, aliases: accounts.map { $0.alias }, current: currentAlias)
+            if reason == nil { currentAlias = alias }
+            finish(reason ?? "演示模式 · 已模拟切换到 " + alias, scheduled: scheduled)
+            if scheduled && CommandLine.arguments.contains("--demo-check") {
+                print(currentAlias == "bravo" && plan.upcoming == nil && manager?.isVisible == true
+                      ? "PASS demo window and scheduled transition" : "FAIL demo")
+                fflush(stdout)
+                NSApp.terminate(nil)
+            }
+            return
+        }
         let runner = CommandRunner()
         let bundleID = codexBundleID
 
@@ -324,7 +350,7 @@ struct CodexSwitcherApp: App {
                 HStack {
                     Image(systemName: "arrow.left.arrow.right.circle.fill")
                     Text("Codex 账号切换器").font(.headline)
-                    Text("V2.0 beta").font(.caption).foregroundStyle(.secondary)
+                    Text(model.demo ? "演示" : "V2.0 beta").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button {
                         model.refreshCurrent()
@@ -393,7 +419,7 @@ struct CodexSwitcherApp: App {
                 } label: {
                     Label("添加账号别名…", systemImage: "plus")
                 }
-                .disabled(model.isBusy)
+                .disabled(model.isBusy || model.demo)
 
                 if model.isBusy {
                     HStack(spacing: 7) {
@@ -418,6 +444,8 @@ struct CodexSwitcherApp: App {
                     try? process.run()
                 }
 
+                .disabled(model.demo)
+
                 Button("退出账号切换器") {
                     NSApplication.shared.terminate(nil)
                 }
@@ -427,7 +455,7 @@ struct CodexSwitcherApp: App {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.left.arrow.right.circle")
-                Text(model.currentAlias ?? "Codex")
+                Text((model.demo ? "演示 · " : "") + (model.currentAlias ?? "Codex"))
             }
         }
         .menuBarExtraStyle(.window)
