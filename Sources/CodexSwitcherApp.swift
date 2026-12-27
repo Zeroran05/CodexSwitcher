@@ -106,7 +106,7 @@ final class SwitcherModel: ObservableObject {
     func manage() {
         if manager == nil {
             let window = NSWindow(contentViewController: NSHostingController(rootView: ScheduleView(model: self)))
-            window.title = demo ? "演示模式 · 仅使用虚拟账号" : "定时切换 · Codex Switcher V2.0 beta"
+            window.title = demo ? "演示模式 · 仅使用虚拟账号" : "定时切换 · Codex Switcher V2.0.1 β"
             window.styleMask = [.titled, .closable, .miniaturizable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -196,7 +196,7 @@ final class SwitcherModel: ObservableObject {
                 if diagnose {
                     self.status = previous
                     let alert = NSAlert()
-                    alert.messageText = "只读环境诊断 · V2.0 beta"
+                    alert.messageText = "只读环境诊断 · V2.0.1 β"
                     let marker = result.current == nil ? "未找到当前标记" : "已识别当前账号"
                     let summary = result.error ?? "成功读取 \(result.aliases.count) 个账号，\(marker)"
                     alert.informativeText = """
@@ -280,20 +280,11 @@ final class SwitcherModel: ObservableObject {
 
         // Run external commands away from the main thread so the menu-bar UI stays responsive.
         DispatchQueue.global(qos: .userInitiated).async {
-            if scheduled {
-                let list = runner.list()
-                if let reason = list.error ?? Plan.check(alias, aliases: list.aliases, current: list.current) {
-                    DispatchQueue.main.async {
-                        self.currentAlias = list.current
-                        self.finish(reason, scheduled: true)
-                    }
-                    return
-                }
-            }
-            let result = runner.auth(["switch", alias, "--skip-api"])
-            guard result.code == 0 else {
+            let outcome = AccountChange.perform(target: alias, list: runner.list, execute: runner.auth)
+            if case let .stop(message, active) = outcome {
                 DispatchQueue.main.async {
-                    self.finish("切换失败：" + runner.failure(result.code), scheduled: scheduled)
+                    self.currentAlias = active
+                    self.finish(message, scheduled: scheduled)
                 }
                 return
             }
@@ -438,7 +429,7 @@ struct CodexSwitcherApp: App {
                 HStack {
                     Image(systemName: "arrow.left.arrow.right.circle.fill")
                     Text("Codex 账号切换器").font(.headline)
-                    Text(model.demo ? "演示" : "V2.0 beta").font(.caption).foregroundStyle(.secondary)
+                    Text(model.demo ? "演示" : "V2.0.1 β").font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button {
                         model.refreshCurrent()

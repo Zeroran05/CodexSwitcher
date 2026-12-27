@@ -53,3 +53,28 @@ assert(AccountList.unnamedCurrentRow("* 1 alpha(sample@example.invalid)") == nil
 assert(AccountList.unnamedCurrentRow("* 1 a@example.invalid\n* 2 b@example.invalid") == nil)
 assert(AccountList.unnamedCurrentRow("1 a@example.invalid") == nil)
 print("PASS synthetic alias selection")
+
+// Exercise the production command path with an in-memory executor only.
+func verifyChange(before: String?, after: String?, code: Int32, calls: Int, confirmed: Bool) {
+    var invocations = [[String]]()
+    let outcome = AccountChange.perform(target: "bravo", list: {
+        (["alpha","bravo"], invocations.isEmpty ? before : after, nil)
+    }, execute: { args in
+        invocations.append(args)
+        return (code, "private diagnostic")
+    })
+    assert(invocations.count == calls)
+    if calls > 0 { assert(invocations == [["switch", "bravo"]]) }
+    switch outcome {
+    case .confirmed: assert(confirmed)
+    case .stop(let status, _): assert(!confirmed && !status.contains("private diagnostic"))
+    }
+}
+verifyChange(before:"alpha", after:"bravo", code:0, calls:1, confirmed:true)
+verifyChange(before:"alpha", after:"alpha", code:0, calls:1, confirmed:false)
+verifyChange(before:"alpha", after:nil, code:0, calls:1, confirmed:false)
+verifyChange(before:"alpha", after:"alpha", code:1, calls:1, confirmed:false)
+verifyChange(before:"alpha", after:"bravo", code:1, calls:1, confirmed:false)
+verifyChange(before:"bravo", after:nil, code:0, calls:0, confirmed:false)
+verifyChange(before:nil, after:nil, code:0, calls:0, confirmed:false)
+print("PASS explicit switch arguments, skip rules, failure redaction, restart verification")

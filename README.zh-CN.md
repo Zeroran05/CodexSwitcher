@@ -1,10 +1,10 @@
-# Codex Switcher 2.0 Beta
+# Codex Switcher 2.0.1 Beta
 
 [English](README.md) · macOS 15 及以上 · Apple Silicon · MIT
 
 Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间手动切换，也可为每个账号设置独立的切换时间。
 
-[下载 macOS 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.0-beta.1/CodexSwitcher-2.0-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.0-beta.1)
+[下载 macOS 测试版（DMG）](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.1-beta.1/CodexSwitcher-2.0.1-beta-arm64.dmg) · [版本说明](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.1-beta.1)
 
 ## 主要功能
 
@@ -25,7 +25,7 @@ Codex Switcher 是一款 macOS 菜单栏应用，可在多个 Codex 账号之间
 
 ## 使用 DMG 安装
 
-1. 打开 `CodexSwitcher-2.0-beta-arm64.dmg`，将 Codex Switcher 拖到「应用程序」。若已安装同名版本，请先为测试副本改名，避免覆盖。复制完成后推出磁盘映像。
+1. 打开 `CodexSwitcher-2.0.1-beta-arm64.dmg`，将 Codex Switcher 拖到「应用程序」。若已安装同名版本，请先为测试副本改名，避免覆盖。复制完成后推出磁盘映像。
 2. 从「应用程序」启动，在菜单栏选择「只读环境诊断」。应用内置 codex-auth，无需单独安装。测试版使用临时签名，未经 Apple 公证，系统可能阻止启动。此时可使用下方源码构建流程。
 3. 已有别名的账号可直接同步。首次添加时选择「添加账号」→「浏览器登录」，通过官方页面完成授权。该操作会改变当前登录状态。若当前账号尚未命名，可选择「为当前账号命名」。请勿在登录期间切换账号或调整列表。
 4. 浏览器登录依赖官方 Codex CLI。应用会查找官方客户端内置的 CLI 和常见安装目录。若诊断未检测到 CLI，请安装包含该组件的官方客户端或单独安装 CLI。仅在官方授权页面输入凭据。

@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-swiftc Sources/AccountList.swift Sources/Schedule.swift Tests/main.swift -o "$tmp/check"
+swiftc Sources/AccountChange.swift Sources/AccountList.swift Sources/Schedule.swift Tests/main.swift -o "$tmp/check"
 "$tmp/check"
 helper="$PWD/dist/Codex Switcher.app/Contents/Helpers/codex-auth"
 mkdir "$tmp/empty"

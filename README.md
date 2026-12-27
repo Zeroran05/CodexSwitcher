@@ -1,10 +1,10 @@
-# Codex Switcher 2.0 Beta
+# Codex Switcher 2.0.1 Beta
 
 [简体中文](README.zh-CN.md) · macOS 15 or later · Apple Silicon · MIT
 
 Codex Switcher lets you switch between Codex accounts from the macOS menu bar or set a separate schedule for each account. The interface is in Simplified Chinese.
 
-[Download the macOS beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.0-beta.1/CodexSwitcher-2.0-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.0-beta.1)
+[Download the macOS beta (DMG)](https://github.com/Zeroran05/CodexSwitcher/releases/download/v2.0.1-beta.1/CodexSwitcher-2.0.1-beta-arm64.dmg) · [Release notes](https://github.com/Zeroran05/CodexSwitcher/releases/tag/v2.0.1-beta.1)
 
 ## Features
 
@@ -25,7 +25,7 @@ This independent SwiftUI project uses [Loongphy/codex-auth](https://github.com/L
 
 ## Install from a disk image
 
-1. Open `CodexSwitcher-2.0-beta-arm64.dmg` and drag Codex Switcher to Applications. Rename the test copy to preserve an existing installation. Eject the disk image after copying.
+1. Open `CodexSwitcher-2.0.1-beta-arm64.dmg` and drag Codex Switcher to Applications. Rename the test copy to preserve an existing installation. Eject the disk image after copying.
 2. Launch from Applications and select 只读环境诊断 in the menu bar. The app includes codex-auth. This beta is ad hoc signed and has not been notarized by Apple. If macOS blocks it, use the source build below.
 3. Sync existing aliases or select 添加账号 → 浏览器登录 to authorize an account in the browser. Signing in changes the active login. Select 为当前账号命名 to assign an alias to an unnamed active account. Avoid concurrent changes during sign-in.
 4. Browser sign-in requires the official Codex CLI. The app checks the installed desktop client and common CLI locations. If the diagnostic cannot locate it, install a desktop client that includes the CLI or install the CLI separately. Enter credentials only on the official authorization page.
